@@ -1,0 +1,32 @@
+services:
+  # --- 1. フロントエンド (静的ファイル配信用Nginx) ---
+  frontend:
+    build: ./frontend
+    ports:
+      - "83:80"  # ホストOSの83番から直接コンテナの80番ポートに接続
+    depends_on:
+      - backend
+
+  # --- 2. バックエンド (FastAPI) ---
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: "postgresql://user:password@db:5432/test_db2"
+    depends_on:
+      - db
+
+  # --- 3. データベース (PostgreSQL) ---
+  db:
+    image: postgres:16-alpine
+    container_name: test_db2
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_DB: test_db2
+      POSTGRES_PASSWORD: password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    # DBはバックエンド(web)との内部通信のみのため ports は記述しない
+
+volumes:
+  pgdata:

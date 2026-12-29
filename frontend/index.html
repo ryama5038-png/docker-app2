@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>レストランメニュー管理</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; background-color: #f4f4f9; }
+        .form-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 24px; }
+        .form-row { display: flex; gap: 10px; }
+        input { padding: 10px; border: 1px solid #ccc; border-radius: 4px; flex: 1; }
+        button { padding: 10px 16px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add { background-color: #28a745; color: white; }
+        .btn-add:hover { background-color: #218838; }
+        .btn-del { background-color: #dc3545; color: white; padding: 6px 12px; font-size: 0.85em; }
+        .btn-del:hover { background-color: #c82333; }
+        .menu-card { background: white; padding: 15px 20px; margin-bottom: 10px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .menu-info h3 { margin: 0 0 5px 0; }
+        .menu-info p { margin: 0; color: #555; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        function App() {
+            const [menuItems, setMenuItems] = React.useState([]);
+            const [name, setName] = React.useState('');
+            const [price, setPrice] = React.useState('');
+
+            // DBから最新の一覧を取得する関数
+            const fetchMenu = () => {
+                fetch('/api/menu')
+                    .then(res => res.json())
+                    .then(data => setMenuItems(data))
+                    .catch(err => console.error("取得エラー:", err));
+            };
+
+            React.useEffect(() => {
+                fetchMenu();
+            }, []);
+
+            // 新規登録処理 (POST)
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!name || !price) return;
+
+                fetch('/api/menu', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, price: parseInt(price, 10) })
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error("登録に失敗しました");
+                    return res.json();
+                })
+                .then(() => {
+                    setName('');
+                    setPrice('');
+                    fetchMenu(); // 登録後、DBの最新状態を画面に反映
+                })
+                .catch(err => alert(err.message));
+            };
+
+            // 削除処理 (DELETE)
+            const handleDelete = (id) => {
+                fetch(`/api/menu/${id}`, { method: 'DELETE' })
+                    .then(() => fetchMenu())
+                    .catch(err => console.error("削除エラー:", err));
+            };
+
+            return (
+                <div>
+                    <h1>レストランメニュー管理</h1>
+
+                    <div className="form-box">
+                        <h3>新規メニュー登録</h3>
+                        <form onSubmit={handleSubmit} className="form-row">
+                            <input
+                                type="text"
+                                placeholder="料理名 (例: カツ丼)"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                required
+                            />
+                            <input
+                                type="number"
+                                placeholder="価格 (例: 1100)"
+                                value={price}
+                                onChange={(e) => setPrice(e.target.value)}
+                                required
+                            />
+                            <button type="submit" className="btn-add">追加</button>
+                        </form>
+                    </div>
+
+                    <h2>本日のメニュー（DB保存済み）</h2>
+                    {menuItems.map(item => (
+                        <div key={item.id} className="menu-card">
+                            <div className="menu-info">
+                                <h3>{item.name}</h3>
+                                <p>{item.price.toLocaleString()} 円</p>
+                            </div>
+                            <button onClick={() => handleDelete(item.id)} className="btn-del">削除</button>
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>

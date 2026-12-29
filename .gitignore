@@ -1,0 +1,21 @@
+# 環境変数・秘密情報
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node.js / フロントエンドビルド成果物
+node_modules/
+dist/
+
+# ログ・OS / エディタ固有ファイル
+*.log
+.DS_Store
+Thumbs.db
+.vscode/

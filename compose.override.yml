@@ -1,0 +1,6 @@
+services:
+  backend:
+    # backend/Dockerfile の CMD とモジュールパス（例: main:app）を揃えてください
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
